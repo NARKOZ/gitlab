@@ -245,6 +245,33 @@ RSpec.describe Gitlab::Client do
     end
   end
 
+  describe '.merge_request_commits with pagination' do
+    it 'requests a specific page for a namespaced project' do
+      path = '/projects/group%2Fproject/merge_requests/2/commits?page=2&per_page=20'
+      stub_get(path, 'merge_request_commits')
+
+      commits = Gitlab.merge_request_commits('group/project', 2, page: 2, per_page: 20)
+
+      expect(a_get(path)).to have_been_made.once
+      expect(commits).to be_a Gitlab::PaginatedResponse
+      expect(commits.map(&:short_id)).to eq %w[a2da7552 3ce50959]
+    end
+
+    it 'follows the next link when collecting commits across pages' do
+      path = "#{Gitlab.endpoint}/projects/3/merge_requests/2/commits"
+      next_url = "#{path}?page=2&per_page=1"
+      stub_request(:get, "#{path}?per_page=1")
+        .to_return(body: '[{"id":"first"}]', headers: { 'Link' => %(<#{next_url}>; rel="next") })
+      stub_request(:get, next_url).to_return(body: '[{"id":"second"}]')
+
+      commits = Gitlab.merge_request_commits(3, 2, per_page: 1)
+
+      expect(commits.map(&:id)).to eq ['first']
+      expect(commits.auto_paginate.map(&:id)).to eq %w[first second]
+      expect(a_request(:get, next_url)).to have_been_made.once
+    end
+  end
+
   describe '.merge_request_closes_issues' do
     before do
       stub_get('/projects/5/merge_requests/1/closes_issues', 'merge_request_closes_issues')

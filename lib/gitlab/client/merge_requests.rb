@@ -183,12 +183,17 @@ class Gitlab::Client
     #
     # @example
     #   Gitlab.merge_request_commits(5, 1)
+    #   Gitlab.merge_request_commits('group/project', 1, page: 2, per_page: 20)
+    #   Gitlab.merge_request_commits(5, 1, per_page: 100).auto_paginate
     #
     # @param  [Integer, String] project The ID or name of a project.
     # @param  [Integer] id The ID of a merge request.
-    # @return [Array<Gitlab::ObjectifiedHash>] The merge request's commits.
-    def merge_request_commits(project, id)
-      get("/projects/#{url_encode project}/merge_requests/#{id}/commits")
+    # @param  [Hash] options Pagination options.
+    # @option options [Integer] :page The page number.
+    # @option options [Integer] :per_page The number of results per page.
+    # @return [Gitlab::PaginatedResponse] The merge request's commits.
+    def merge_request_commits(project, id, options = {})
+      get("/projects/#{url_encode project}/merge_requests/#{id}/commits", query: options)
     end
 
     # List issues that will close on merge
