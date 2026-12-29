@@ -108,8 +108,13 @@ module Gitlab
     end
 
     def client_relative_path(link)
-      client_endpoint_path = URI.parse(@client.endpoint).request_uri # api/v4
-      URI.parse(link).request_uri.sub(client_endpoint_path, '')
+      # The client concatenates the endpoint and this path. Keep exactly one
+      # separator without matching an API prefix inside the query string.
+      endpoint_path = URI.parse(@client.endpoint).path
+      prefix = endpoint_path.delete_suffix('/')
+      path = URI.parse(link).request_uri
+      path = path.delete_prefix(prefix) if path.start_with?("#{prefix}/")
+      endpoint_path.end_with?('/') ? path.delete_prefix('/') : path
     end
   end
 end

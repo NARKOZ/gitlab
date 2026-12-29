@@ -139,5 +139,26 @@ RSpec.describe Gitlab::PaginatedResponse do
 
       expect(client_relative_path).to eq '/projects/1/merge_requests/2/notes'
     end
+
+    it 'keeps the path separator when the endpoint has no path' do
+      @paginated_response.client = double('client', endpoint: 'https://example.com')
+      link = 'https://example.com/projects/group%2Fproject/merge_requests/2/commits?page=2'
+
+      expect(@paginated_response.client_relative_path(link)).to eq '/projects/group%2Fproject/merge_requests/2/commits?page=2'
+    end
+
+    it 'keeps a single separator when the endpoint already ends with one' do
+      @paginated_response.client = double('client', endpoint: 'https://example.com/gitlab/api/v4/')
+      link = 'https://example.com/gitlab/api/v4/projects/1/merge_requests/2/commits?page=2'
+
+      expect(@paginated_response.client_relative_path(link)).to eq 'projects/1/merge_requests/2/commits?page=2'
+    end
+
+    it 'only removes a matching path prefix and preserves the query' do
+      @paginated_response.client = double('client', endpoint: 'https://example.com/api/v4')
+      link = 'https://example.com/projects?search=/api/v4&page=2'
+
+      expect(@paginated_response.client_relative_path(link)).to eq '/projects?search=/api/v4&page=2'
+    end
   end
 end
